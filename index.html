@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Performans Dashboard</title>
+
+  <style>
+    :root{
+      --bg0:#070b14;
+      --bg1:#0a1022;
+      --text:#eaf0ff;
+      --muted:#a8b4d6;
+      --line:rgba(255,255,255,.08);
+      --ok:#27e08c;
+      --warn:#ffd166;
+      --bad:#ff5c7a;
+      --chip:rgba(255,255,255,.06);
+      --shadow: 0 14px 35px rgba(0,0,0,.45);
+      --radius:18px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;color:var(--text);font-family:var(--font);
+      background:
+        radial-gradient(1100px 700px at 20% 0%, rgba(106,166,255,.18), transparent 55%),
+        radial-gradient(900px 650px at 80% 10%, rgba(139,92,246,.16), transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg0));
+    }
+    header{
+      position:sticky;top:0;z-index:20;
+      background:rgba(7,11,20,.72);
+      border-bottom:1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:18px 16px}
+    .topbar{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:18px;letter-spacing:.2px}
+    .sub{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.35}
+    .right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .btn{
+      cursor:pointer;border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(106,166,255,.28), rgba(106,166,255,.12));
+      color:var(--text);padding:10px 12px;border-radius:14px;font-weight:800
+    }
+    .btn2{
+      cursor:pointer;border:1px solid var(--line);
+      background:rgba(255,255,255,.04);color:var(--text);
+      padding:10px 12px;border-radius:14px;font-weight:800
+    }
+    .danger{background:linear-gradient(180deg, rgba(255,92,122,.28), rgba(255,92,122,.10));}
+    select,input,textarea{
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:10px 12px;border-radius:14px;outline:none
+    }
+    textarea{resize:vertical}
+    label{font-size:12px;color:var(--muted)}
+    .grid{display:grid;gap:12px}
+    .kpis{grid-template-columns:repeat(6, minmax(0,1fr))}
+    @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}}
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .pad{padding:14px}
+    .kpi-title{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+    .kpi-val{margin-top:6px;font-size:24px;font-weight:900;letter-spacing:.2px}
+    .kpi-chip{margin-top:10px;display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+    .row{display:grid;grid-template-columns: 460px 1fr;gap:12px}
+    @media (max-width:1050px){.row{grid-template-columns:1fr}}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    th,td{border-bottom:1px solid var(--line);padding:10px 10px;font-size:13px}
+
+    th{
+      position:sticky;
+      top:0;
+      z-index:6;
+      text-align:left;
+      color:var(--muted);
+      font-weight:900;
+      background:rgba(7,11,20,.92);
+      backdrop-filter:none;
+    }
+
+    .pill{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-weight:900}
+    .score{font-weight:900}
+    .score.ok{color:var(--ok)} .score.warn{color:var(--warn)} .score.bad{color:var(--bad)}
+    .mini{font-size:12px;color:var(--muted)}
+    .hint{font-size:12px;color:var(--muted);line-height:1.4}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:820px){.two{grid-template-columns:1fr}}
+    canvas{width:100%;height:240px}
+
+    .pm{
+      width:26px;height:26px;border-radius:8px;border:1px solid var(--line);
+      display:inline-flex;align-items:center;justify-content:center;
+      cursor:pointer;user-select:none;
+      font-weight:1000;
+      background:rgba(255,255,255,.02);
+      transition:.12s ease;
+    }
+    .pm.plus{
+      background:rgba(39,224,140,.16);
+      border-color:rgba(39,224,140,.55);
+      box-shadow:0 10px 22px rgba(39,224,140,.10);
+      transform: translateY(-1px);
+      color:var(--ok);
+    }
+    .pm.minus{
+      background:rgba(255,92,122,.14);
+      border-color:rgba(255,92,122,.50);
+      box-shadow:0 10px 22px rgba(255,92,122,.10);
+      transform: translateY(-1px);
+      color:var(--bad);
+    }
+
+    .typewrap{position:relative; flex:1; min-width:220px}
+    .suggest{
+      position:absolute; left:0; right:0; top: calc(100% + 8px);
+      background:rgba(7,11,20,.96);
+      border:1px solid var(--line);
+      border-radius:14px;
+      box-shadow: var(--shadow);
+      max-height:280px;
+      overflow:auto;
+      display:none;
+      z-index:30;
+    }
+    .suggest.on{display:block}
+    .suggest .item{
+      padding:10px 12px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      cursor:pointer;
+      display:flex; justify-content:space-between; gap:10px;
+      font-size:13px;
+    }
+    .suggest .item:last-child{border-bottom:none}
+    .suggest .item:hover{background:rgba(255,255,255,.04)}
+    .suggest .rightmuted{color:var(--muted); font-size:12px}
+
+    .modal{
+      position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+      background:rgba(0,0,0,.55);backdrop-filter: blur(8px);z-index:50;
+    }
+    .modal.on{display:flex}
+    .modal .box{
+      width:min(980px, calc(100% - 24px));
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--line);
+      border-radius:20px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .modal .head{
+      padding:14px 16px;
+      display:flex;justify-content:space-between;align-items:center;
+      border-bottom:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+    }
+    .modal .head strong{font-size:14px}
+    .modal .body{padding:14px 16px}
+
+    .backupBadge{
+      font-size:12px;color:var(--muted);
+      padding:8px 10px;border-radius:999px;
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      font-weight:800;
+    }
+
+    .critGrid{
+      display:grid;
+      grid-template-columns: 1fr 120px;
+      gap:10px 12px;
+      align-items:end;
+    }
+    @media (max-width:820px){ .critGrid{grid-template-columns:1fr 1fr} }
+
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      background:rgba(255,255,255,.04); border:1px solid var(--line);
+      color:var(--muted); font-size:12px; font-weight:900;
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1 id="title">Performans Dashboard</h1>
+        <div class="sub" id="subline"></div>
+      </div>
+      <div class="right">
+        <span id="lastBackup" class="backupBadge">Henüz yedek alınmadı</span>
+        <button class="btn2" id="settingsBtn">Ayarlar</button>
+        <button class="btn2" id="printBtn">Seçili Öğrenci — Tek Sayfa Çıktı</button>
+        <button class="btn" id="exportBtn">JSON Dışa Aktar</button>
+        <label class="btn2" style="display:inline-flex;align-items:center;gap:8px">
+          JSON İçe Aktar <input type="file" id="importFile" accept="application/json" style="display:none">
+        </label>
+        <button class="btn2 danger" id="resetBtn">Sınıfı Sıfırla</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap grid" style="gap:14px">
+  <section class="card">
+    <div class="pad">
+      <div class="toolbar" style="justify-content:space-between">
+        <div class="toolbar">
+          <div class="field" style="min-width:180px">
+            <label>Sınıf</label>
+            <select id="classSelect"></select>
+          </div>
+          <div class="field" style="min-width:220px">
+            <label>Öğrenci Sayısı (1–60)</label>
+            <input id="studentCount" type="number" min="1" max="60" />
+          </div>
+          <button class="btn2" id="applyStudentCount">Uygula</button>
+        </div>
+        <div class="hint">
+          Kutular: Boş = hesaba katılmaz • + = tam puan • – = 0 (değerlendirildi ama yetersiz)
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid kpis" id="kpis"></section>
+
+  <section class="row">
+    <div class="card">
+      <div class="pad">
+        <div class="toolbar">
+          <div style="flex:1;min-width:140px">
+            <label>Öğrenci No</label><br/>
+            <select id="studentSelect"></select>
+          </div>
+
+          <div class="typewrap">
+            <label>Öğrenci Bul (no / isim / soyisim)</label><br/>
+            <input id="studentFind" placeholder="Örn: 12 veya 'can'..." autocomplete="off" />
+            <div id="suggest" class="suggest"></div>
+          </div>
+
+          <div style="flex:2;min-width:220px">
+            <label>Adı Soyadı</label><br/>
+            <input id="studentName" placeholder="İsteğe bağlı isim gir" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="grid" style="grid-template-columns:repeat(2,1fr);gap:10px">
+          <div class="card" style="background:rgba(255,255,255,.03);box-shadow:none;border-radius:16px">
+            <div class="pad">
+              <div class="kpi-title">Seçilen Öğrenci — Toplam (100)</div>
+              <div class="kpi-val" id="selTotal">0</div>
+              <div class="mini" id="selBreak"></div>
+            </div>
+          </div>
+          <div class="card" style="background:rgba(255,255,255,.03);box-shadow:none;border-radius:16px">
+            <div class="pad">
+              <div class="kpi-title">Başarı Durumu</div>
+              <div class="kpi-val" id="selPass">-</div>
+              <div class="mini" id="selWeeks"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Toplu Öğrenci Listesi (satır satır) — Sınıfa göre saklanır</label>
+          <textarea id="bulkNames" rows="7" placeholder="Excel’den isimleri alt alta kopyala → buraya yapıştır..."></textarea>
+          <div class="toolbar">
+            <button class="btn" id="applyBulkNames">Listeyi Uygula</button>
+            <button class="btn2" id="clearNames">İsimleri Temizle</button>
+            <span class="badge" id="nameCountBadge">0 isim</span>
+          </div>
+          <div class="hint">Sınıf değiştirince bu alan otomatik o sınıfın isimleriyle güncellenir.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pad">
+        <div class="toolbar" style="justify-content:space-between">
+          <div>
+            <div class="kpi-title">Haftalık Kart Girişi</div>
+            <div class="mini">Kutulara tıkla. Kriter sayısı/isimleri Ayarlar’dan değişir.</div>
+          </div>
+          <div class="mini" id="weekCountInfo"></div>
+        </div>
+
+        <div style="max-height:540px;overflow:auto;margin-top:10px;border-radius:14px">
+          <table>
+            <thead>
+              <tr id="weekHead"></tr>
+            </thead>
+            <tbody id="weekRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="pad">
+      <div class="kpi-title">Grafik — Öğrenci Bazlı 100’lük Not <span class="mini">Eşik çizgileri: başarı + 70</span></div>
+      <canvas id="chart"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="pad">
+      <div class="toolbar" style="justify-content:space-between">
+        <div>
+          <div class="kpi-title">Öğrenci Listesi</div>
+          <div class="mini">Toplam puana göre sıralı. Satıra tıklarsan o öğrenci seçilir.</div>
+        </div>
+        <div>
+          <label>Arama</label><br/>
+          <input id="search" placeholder="İsim veya no..." />
+        </div>
+      </div>
+
+      <div style="max-height:420px;overflow:auto;margin-top:10px;border-radius:14px">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px">No</th>
+              <th>Adı Soyadı</th>
+              <th style="width:120px">Toplam</th>
+              <th style="width:110px">Durum</th>
+            </tr>
+          </thead>
+          <tbody id="studentTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="head">
+      <strong>Ayarlar (Ders / Sınıflar / Kriter Sayısı / İsim / Ağırlık / Eşik)</strong>
+      <button class="btn2" id="closeModal">Kapat</button>
+    </div>
+    <div class="body">
+
+      <div class="two">
+        <div class="field">
+          <label>Ders Adı</label>
+          <input id="courseName" placeholder="İngilizce Dersi" />
+        </div>
+        <div class="field">
+          <label>Başarı Eşiği</label>
+          <input id="passThreshold" type="number" min="0" max="100" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <label>Sınıflar (satır satır) — listeden çıkarırsan verisi silinir</label>
+        <textarea id="classList" rows="5" placeholder="9-D&#10;9-E&#10;10-A"></textarea>
+        <div class="hint">Sınıf adlarını ekle/değiştir/sil. Listeden sildiğin sınıfın verisi tamamen silinir.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="two">
+        <div class="field">
+          <label>Kriter Sayısı (2–6)</label>
+          <select id="critCount">
+            <option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option>
+          </select>
+        </div>
+        <div class="hint">
+          Kriter sayısını değiştirince tablo otomatik yeniden kurulur. Yeni kriterler boş başlar.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="critGrid" id="critGrid"></div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar">
+        <button class="btn" id="saveSettings">Kaydet</button>
+        <div class="hint">Ağırlık toplamı 100 değilse otomatik normalize edilir.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ======= TAKVİM ======= */
+const TERM_START = new Date(Date.UTC(2026, 1, 2));  // 02 Feb 2026
+const TERM_END   = new Date(Date.UTC(2026, 5, 26)); // 26 Jun 2026
+const EXCLUDE_MONDAYS = new Set([
+  Date.UTC(2026, 2, 16),
+  Date.UTC(2026, 4, 25),
+]);
+const MONTHS_TR = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+
+function mondayUTC(d){
+  const dd = new Date(d);
+  const day = (dd.getUTCDay()+6)%7;
+  return Date.UTC(dd.getUTCFullYear(), dd.getUTCMonth(), dd.getUTCDate()-day);
+}
+function toLabel(monUTC){
+  const mon = new Date(monUTC);
+  const fri = new Date(monUTC + 4*24*3600*1000);
+  const d1 = mon.getUTCDate(), d2 = fri.getUTCDate();
+  const m = MONTHS_TR[mon.getUTCMonth()], y = mon.getUTCFullYear();
+  return `${d1}-${d2} ${m} ${y}`;
+}
+function buildWeeks(){
+  let d = mondayUTC(TERM_START);
+  const end = Date.UTC(TERM_END.getUTCFullYear(), TERM_END.getUTCMonth(), TERM_END.getUTCDate());
+  const out = [];
+  while(d <= end){
+    if(!EXCLUDE_MONDAYS.has(d)) out.push({monUTC:d, label:toLabel(d)});
+    d += 7*24*3600*1000;
+  }
+  return out;
+}
+const WEEKS = buildWeeks();
+const W = WEEKS.length;
+
+/* ======= STATE ======= */
+function defaultSettings(){
+  return {
+    courseName: "İngilizce Dersi",
+    passThreshold: 50,
+    criteria: ["Doğru Cevap", "Çaba", "Saygı", "Materyal"],
+    weights:  [50, 20, 20, 10],
+    classes:  ["9-D","9-E","9-I","10-A","10-B"]
+  };
+}
+
+function emptyClassState(studentCount=35, K=4){
+  const data = Array.from({length:studentCount}, () =>
+    Array.from({length:W}, () => (Array.from({length:K}, ()=>0)))
+  );
+  const names = Array.from({length:studentCount}, () => "");
+  return {studentCount, data, names};
+}
+
+function emptyAllState(){
+  const s = defaultSettings();
+  const K = s.criteria.length;
+  const classes = {};
+  for(const c of s.classes) classes[c] = emptyClassState(35, K);
+  return { version: 11, weeks: WEEKS, settings: s, currentClass: s.classes[0], classes };
+}
+
+const KEY = "premium_dynamic_plusminus_v11";
+let STATE = load();
+
+function getClasses(){
+  return (STATE.settings?.classes && Array.isArray(STATE.settings.classes) && STATE.settings.classes.length)
+    ? STATE.settings.classes
+    : ["9-D","9-E","9-I","10-A","10-B"];
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return emptyAllState();
+    const obj = JSON.parse(raw);
+    if(!obj || !obj.classes || !obj.settings || !obj.weeks || obj.weeks.length !== W) return emptyAllState();
+
+    if(!Array.isArray(obj.settings.classes) || obj.settings.classes.length === 0){
+      obj.settings.classes = defaultSettings().classes.slice();
+    } else {
+      obj.settings.classes = obj.settings.classes.map(x=>String(x||"").trim()).filter(x=>x.length>0);
+      if(obj.settings.classes.length === 0) obj.settings.classes = defaultSettings().classes.slice();
+    }
+
+    const K = Math.max(2, Math.min(6, (obj.settings.criteria?.length || 4)));
+    obj.settings.criteria = (obj.settings.criteria || []).slice(0, K);
+    obj.settings.weights  = (obj.settings.weights  || []).slice(0, K);
+    while(obj.settings.criteria.length < K) obj.settings.criteria.push("Kriter");
+    while(obj.settings.weights.length < K)  obj.settings.weights.push(0);
+
+    const cls = obj.settings.classes;
+    for(const existing of Object.keys(obj.classes)){
+      if(!cls.includes(existing)) delete obj.classes[existing];
+    }
+
+    for(const c of cls){
+      if(!obj.classes[c]) obj.classes[c] = emptyClassState(35, K);
+      const cs = obj.classes[c];
+      cs.studentCount = Math.max(1, Math.min(60, Number(cs.studentCount || cs.data?.length || 35)));
+      if(!Array.isArray(cs.names)) cs.names = Array.from({length:cs.studentCount}, ()=>"");
+      cs.names = Array.from({length:cs.studentCount}, (_,i)=> cs.names[i] || "");
+      cs.data = Array.from({length:cs.studentCount}, (_,si)=>{
+        const row = cs.data?.[si];
+        return Array.from({length:W}, (_,wi)=>{
+          const cell = row?.[wi];
+          return Array.from({length:K}, (_,k)=>{
+            const v = cell?.[k];
+            return (v===1||v===2) ? v : 0;
+          });
+        });
+      });
+    }
+
+    if(!cls.includes(obj.currentClass)) obj.currentClass = cls[0];
+    return obj;
+  }catch{
+    return emptyAllState();
+  }
+}
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(STATE)); }
+function getClassState(){ return STATE.classes[STATE.currentClass]; }
+
+function normalizeWeights(weights){
+  const w = weights.map(x=>Number(x||0));
+  const sum = w.reduce((a,b)=>a+b,0);
+  if(sum <= 0){
+    const K = w.length;
+    return Array.from({length:K}, ()=> 100/K);
+  }
+  return w.map(x => (x/sum)*100);
+}
+
+function scoreBand(total, passThreshold){
+  if(total>=70) return "ok";
+  if(total>=passThreshold) return "warn";
+  return "bad";
+}
+function escapeHtml(s){
+  return String(s)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+/* ======= BACKUP BADGE ======= */
+function updateBackupInfo(){
+  const el = document.getElementById("lastBackup");
+  const last = localStorage.getItem("lastBackupTime");
+  if(last){
+    const d = new Date(parseInt(last,10));
+    el.textContent = "Son yedek: " + d.toLocaleString("tr-TR");
+  }else{
+    el.textContent = "Henüz yedek alınmadı";
+  }
+}
+
+/* ======= UI REFS ======= */
+const classSelect = document.getElementById("classSelect");
+const studentCountInput = document.getElementById("studentCount");
+const applyStudentCountBtn = document.getElementById("applyStudentCount");
+
+const titleEl = document.getElementById("title");
+const sublineEl = document.getElementById("subline");
+const weekCountInfo = document.getElementById("weekCountInfo");
+
+const kpisEl = document.getElementById("kpis");
+const studentSelect = document.getElementById("studentSelect");
+const studentFind = document.getElementById("studentFind");
+const suggest = document.getElementById("suggest");
+const studentName = document.getElementById("studentName");
+
+const bulkNames = document.getElementById("bulkNames");
+const nameCountBadge = document.getElementById("nameCountBadge");
+
+const weekHead = document.getElementById("weekHead");
+const weekRows = document.getElementById("weekRows");
+
+const search = document.getElementById("search");
+const studentTable = document.getElementById("studentTable");
+
+/* ======= TABLE BUILD ======= */
+function buildWeekHeader(){
+  const s = STATE.settings;
+  const K = s.criteria.length;
+
+  weekHead.innerHTML = "";
+  const th0 = document.createElement("th");
+  th0.style.width = "170px";
+  th0.textContent = "Hafta";
+  weekHead.appendChild(th0);
+
+  for(let k=0;k<K;k++){
+    const th = document.createElement("th");
+    th.style.width = "130px";
+    th.textContent = `${s.criteria[k]} (+/–)`;
+    weekHead.appendChild(th);
+  }
+}
+
+function pmBox(value){
+  const d = document.createElement("div");
+  d.className = "pm" + (value===1 ? " plus" : value===2 ? " minus" : "");
+  d.textContent = value===1 ? "+" : value===2 ? "–" : "";
+  return d;
+}
+
+function renderWeeks(si){
+  const cs = getClassState();
+  const K = STATE.settings.criteria.length;
+
+  weekRows.innerHTML = "";
+  for(let wi=0; wi<W; wi++){
+    const tr = document.createElement("tr");
+
+    const tdWeek = document.createElement("td");
+    tdWeek.textContent = WEEKS[wi].label;
+    tdWeek.className = "mini";
+    tr.appendChild(tdWeek);
+
+    for(let k=0;k<K;k++){
+      const td = document.createElement("td");
+      const val = cs.data[si][wi][k];
+      const box = pmBox(val);
+
+      box.addEventListener("click", ()=>{
+        const cur = cs.data[si][wi][k];
+        const next = (cur===0) ? 1 : (cur===1) ? 2 : 0;
+        cs.data[si][wi][k] = next;
+        save();
+        renderWeeks(si);
+        refreshAll(false);
+      }, {passive:true});
+
+      td.appendChild(box);
+      tr.appendChild(td);
+    }
+    weekRows.appendChild(tr);
+  }
+}
+
+/* ======= SCORING ======= */
+function calcStudent(si){
+  const cs = getClassState();
+  const s = STATE.settings;
+  const K = s.criteria.length;
+  const wNorm = normalizeWeights(s.weights);
+
+  const plus = Array.from({length:K}, ()=>0);
+  const minus = Array.from({length:K}, ()=>0);
+
+  for(let wi=0; wi<W; wi++){
+    for(let k=0;k<K;k++){
+      const v = cs.data[si][wi][k];
+      if(v===1) plus[k] += 1;
+      else if(v===2) minus[k] += 1;
+    }
+  }
+
+  const pts = Array.from({length:K}, (_,k)=>{
+    const denom = plus[k] + minus[k];
+    if(denom === 0) return 0;
+    return Math.round((plus[k]/denom) * wNorm[k]);
+  });
+
+  const total = pts.reduce((a,b)=>a+b,0);
+  const pass = total >= Number(s.passThreshold||50);
+
+  return {plus, minus, pts, total, pass};
+}
+
+function calcClass(){
+  const cs = getClassState();
+  const totals = [];
+  for(let si=0; si<cs.studentCount; si++){
+    totals.push(calcStudent(si).total);
+  }
+  const avg = totals.reduce((a,b)=>a+b,0) / cs.studentCount;
+  const success = totals.filter(x=>x>=STATE.settings.passThreshold).length / cs.studentCount;
+  const max = Math.max(...totals);
+  const min = Math.min(...totals);
+  return {totals, avg, success, max, min};
+}
+
+/* ======= HEADER + KPIs ======= */
+function updateHeader(){
+  const s = STATE.settings;
+  document.title = `${s.courseName} — Performans`;
+  titleEl.textContent = `${s.courseName} — Performans Dashboard`;
+  weekCountInfo.textContent = `Aktif hafta: ${W}`;
+
+  const w = normalizeWeights(s.weights).map(x=>Math.round(x));
+  sublineEl.textContent =
+    `Sınıf: ${STATE.currentClass} • Aktif hafta: ${W} • ` +
+    `Kriter: ${s.criteria.map((c,i)=>`${c} ${w[i]}`).join(" / ")} • ` +
+    `Başarı eşiği: ${s.passThreshold}`;
+}
+
+function renderKPIs(){
+  const {avg, success, max, min} = calcClass();
+  const cs = getClassState();
+
+  const kpis = [
+    {t:"Sınıf Ortalaması", v:avg.toFixed(1), chip:"puan"},
+    {t:`Başarı Yüzdesi (>=${STATE.settings.passThreshold})`, v:(success*100).toFixed(1), chip:"%"},
+    {t:"En Yüksek", v:String(max), chip:""},
+    {t:"En Düşük", v:String(min), chip:""},
+    {t:"Öğrenci Sayısı", v:String(cs.studentCount), chip:""},
+    {t:"Kriter Sayısı", v:String(STATE.settings.criteria.length), chip:""},
+  ];
+
+  kpisEl.innerHTML = "";
+  for(const k of kpis){
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `
+      <div class="pad">
+        <div class="kpi-title"><span>${k.t}</span><span class="pill" style="min-width:auto">${STATE.currentClass}</span></div>
+        <div class="kpi-val">${k.v}${k.chip ? ` <span class="mini">${k.chip}</span>` : ""}</div>
+        <div class="kpi-chip">Premium • Dinamik sınıf/kriter • +/–/boş</div>
+      </div>`;
+    kpisEl.appendChild(el);
+  }
+}
+
+/* ======= STUDENT UI ======= */
+function buildClassSelect(){
+  const cls = getClasses();
+  if(!cls.includes(STATE.currentClass)) STATE.currentClass = cls[0];
+
+  classSelect.innerHTML = "";
+  for(const c of cls){
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    classSelect.appendChild(opt);
+  }
+  classSelect.value = STATE.currentClass;
+}
+
+function buildStudentSelect(){
+  const cs = getClassState();
+  studentSelect.innerHTML = "";
+  for(let i=1;i<=cs.studentCount;i++){
+    const opt = document.createElement("option");
+    opt.value = i;
+    const nm = cs.names[i-1] || "";
+    opt.textContent = nm ? `${i} — ${nm}` : String(i);
+    studentSelect.appendChild(opt);
+  }
+  studentSelect.value = "1";
+}
+
+function syncBulkTextarea(){
+  const cs = getClassState();
+  const lines = cs.names.map(x=>x||"").join("\n");
+  bulkNames.value = lines.trim() ? lines : "";
+  const count = cs.names.filter(x=>String(x||"").trim().length>0).length;
+  nameCountBadge.textContent = `${count} isim`;
+}
+
+function renderSelected(){
+  const cs = getClassState();
+  const si = parseInt(studentSelect.value,10)-1;
+
+  studentName.value = cs.names[si] || "";
+  const r = calcStudent(si);
+  document.getElementById("selTotal").textContent = String(r.total);
+  document.getElementById("selBreak").textContent = STATE.settings.criteria.map((c,i)=> `${c}: ${r.pts[i]}`).join(" • ");
+
+  const passEl = document.getElementById("selPass");
+  passEl.textContent = r.pass ? "Başarılı" : "-";
+  passEl.style.color = r.pass ? "var(--ok)" : "var(--muted)";
+
+  document.getElementById("selWeeks").textContent =
+    STATE.settings.criteria.map((c,i)=> `${c} +${r.plus[i]} / -${r.minus[i]}`).join(" • ");
+}
+
+/* ======= TYPEAHEAD ======= */
+function closeSuggest(){ suggest.classList.remove("on"); }
+function openSuggest(){ suggest.classList.add("on"); }
+
+function buildSuggestItems(query){
+  const cs = getClassState();
+  const q = (query||"").trim().toLowerCase();
+
+  let candidates = [];
+  for(let i=1;i<=cs.studentCount;i++){
+    candidates.push({no:i, name:(cs.names[i-1]||"").trim()});
+  }
+
+  if(q){
+    const num = Number(q);
+    if(Number.isFinite(num) && q.match(/^\d+$/)){
+      candidates = candidates.filter(x => String(x.no).startsWith(q) || x.no === num);
+    } else {
+      candidates = candidates.filter(x => (x.name||"").toLowerCase().includes(q));
+    }
+  }
+
+  candidates = candidates.slice(0, 30);
+  suggest.innerHTML = "";
+
+  if(candidates.length === 0){
+    const d = document.createElement("div");
+    d.className = "item";
+    d.innerHTML = `<span class="rightmuted">Eşleşme yok</span>`;
+    suggest.appendChild(d);
+    openSuggest();
+    return;
+  }
+
+  for(const c of candidates){
+    const it = document.createElement("div");
+    it.className = "item";
+    it.innerHTML = `<span><b>${c.no}</b> — ${escapeHtml(c.name || "—")}</span><span class="rightmuted">seç</span>`;
+    it.addEventListener("click", ()=>{
+      studentSelect.value = String(c.no);
+      renderWeeks(c.no-1);
+      refreshAll(false);
+      studentFind.value = "";
+      closeSuggest();
+      window.scrollTo({top:0, behavior:"smooth"});
+    }, {passive:true});
+    suggest.appendChild(it);
+  }
+  openSuggest();
+}
+
+/* ======= TABLE LIST ======= */
+function renderStudentTable(){
+  const cs = getClassState();
+  const q = (search.value||"").trim().toLowerCase();
+
+  const list = [];
+  for(let si=0; si<cs.studentCount; si++){
+    const r = calcStudent(si);
+    list.push({no:si+1, name: cs.names[si] || "", total:r.total, pass:r.pass});
+  }
+  list.sort((a,b)=>b.total-a.total);
+
+  studentTable.innerHTML = "";
+  for(const st of list){
+    const match = (!q) || st.name.toLowerCase().includes(q) || String(st.no) === q;
+    if(!match) continue;
+
+    const tr = document.createElement("tr");
+    const cls = scoreBand(st.total, STATE.settings.passThreshold);
+    tr.innerHTML = `
+      <td><span class="pill">${st.no}</span></td>
+      <td>${st.name || '<span class="mini">—</span>'}</td>
+      <td class="score ${cls}">${st.total}</td>
+      <td class="mini">${st.pass ? "Başarılı" : "-"}</td>
+    `;
+    tr.addEventListener("click", ()=>{
+      studentSelect.value = String(st.no);
+      renderWeeks(st.no-1);
+      refreshAll(false);
+      window.scrollTo({top:0, behavior:"smooth"});
+    }, {passive:true});
+    studentTable.appendChild(tr);
+  }
+}
+
+/* ======= CHART ======= */
+function drawChart(){
+  const cs = getClassState();
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+
+  const cssW = canvas.clientWidth;
+  const cssH = canvas.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(cssW * dpr);
+  canvas.height = Math.floor(cssH * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+
+  const {totals} = calcClass();
+  const max = 100;
+  const pad = 18;
+  const w = cssW - pad*2;
+  const h = cssH - pad*2;
+
+  ctx.strokeStyle = "rgba(255,255,255,.06)";
+  ctx.lineWidth = 1;
+  for(let i=0;i<=5;i++){
+    const y = pad + (h*i/5);
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad+w, y); ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(255,255,255,.22)";
+  ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, pad+h); ctx.lineTo(pad+w, pad+h); ctx.stroke();
+
+  const barW = w / Math.max(1, cs.studentCount);
+  for(let i=0;i<cs.studentCount;i++){
+    const val = totals[i] || 0;
+    const bh = (val/max) * (h-12);
+    const x = pad + i*barW + 1;
+    const y = pad + h - bh;
+
+    let fill = "rgba(106,166,255,.55)";
+    if(val < STATE.settings.passThreshold) fill = "rgba(255,92,122,.55)";
+    else if(val < 70) fill = "rgba(255,209,102,.55)";
+    else fill = "rgba(39,224,140,.55)";
+
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, Math.max(2, barW-2), bh);
+  }
+
+  const thr = Number(STATE.settings.passThreshold||50);
+  const yThr = pad + h - (thr/max)*(h-12);
+  const y70 = pad + h - (70/max)*(h-12);
+
+  ctx.setLineDash([6,6]);
+  ctx.strokeStyle = "rgba(255,255,255,.22)";
+  ctx.beginPath(); ctx.moveTo(pad, yThr); ctx.lineTo(pad+w, yThr); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad, y70); ctx.lineTo(pad+w, y70); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+/* ======= PDF ======= */
+function openStudentReport(){
+  const cs = getClassState();
+  const s = STATE.settings;
+  const K = s.criteria.length;
+  const si = parseInt(studentSelect.value,10)-1;
+  const no = si+1;
+  const name = cs.names[si] || "—";
+  const r = calcStudent(si);
+
+  const headCells = s.criteria.map(c=> `<th style="width:90px;text-align:center">${escapeHtml(c)}</th>`).join("");
+  const rows = WEEKS.map((w, wi)=>{
+    const v = cs.data[si][wi];
+    const cell = (x)=> x===1 ? "+" : x===2 ? "–" : "";
+    const tds = Array.from({length:K}, (_,k)=> `<td style="text-align:center;padding:6px 8px;border-bottom:1px solid #ddd">${cell(v[k])}</td>`).join("");
+    return `<tr>
+      <td style="padding:6px 8px;border-bottom:1px solid #ddd">${w.label}</td>
+      ${tds}
+    </tr>`;
+  }).join("");
+
+  const kpiCells = s.criteria.map((c,i)=> {
+    return `<div class="kpi"><div class="t">${escapeHtml(c)}</div><div class="v">${r.pts[i]}</div></div>`;
+  }).join("");
+
+  const pmLine = s.criteria.map((c,i)=> `${escapeHtml(c)} +${r.plus[i]}/-${r.minus[i]}`).join(" • ");
+
+  const html = `
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(s.courseName)} ${escapeHtml(STATE.currentClass)} — Öğrenci Raporu</title>
+<style>
+  body{font-family:-apple-system,system-ui,Segoe UI,Roboto,Arial;margin:16px;color:#111}
+  .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+  h1{font-size:16px;margin:0}
+  .muted{color:#666;font-size:12px;line-height:1.35}
+  .kpis{display:grid;grid-template-columns:repeat(${Math.min(6, K+1)},1fr);gap:8px;margin-top:12px}
+  .kpi{border:1px solid #ddd;border-radius:12px;padding:10px}
+  .kpi .t{font-size:11px;color:#666}
+  .kpi .v{font-size:18px;font-weight:800;margin-top:6px}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th{background:#f7f7f7;border-bottom:1px solid #ddd;padding:8px;text-align:left;font-size:12px}
+  @media print{ body{margin:10mm} .noPrint{display:none} }
+</style></head><body>
+  <div class="top">
+    <div>
+      <h1>${escapeHtml(s.courseName)} — ${escapeHtml(STATE.currentClass)} | Öğrenci Performans Raporu</h1>
+      <div class="muted">
+        Öğrenci: <b>${no}</b> — <b>${escapeHtml(name)}</b><br>
+        Aktif hafta: ${W} • Kriter sayısı: ${K} • Eşik: ${escapeHtml(String(s.passThreshold))}
+      </div>
+    </div>
+    <div class="noPrint">
+      <button onclick="window.print()" style="padding:10px 12px;border-radius:10px;border:1px solid #ddd;background:#111;color:#fff;font-weight:800;cursor:pointer">Yazdır / PDF</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="t">Toplam (100)</div><div class="v">${r.total}</div></div>
+    ${kpiCells}
+  </div>
+
+  <div class="muted" style="margin-top:8px">${pmLine}</div>
+
+  <table>
+    <thead><tr>
+      <th style="width:160px">Hafta</th>
+      ${headCells}
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+</body></html>`;
+
+  const win = window.open("", "_blank");
+  if(!win){ alert("Pop-up engellendi. Safari’de pop-up’a izin ver."); return; }
+  win.document.open(); win.document.write(html); win.document.close();
+}
+
+/* ======= SETTINGS ======= */
+const modal = document.getElementById("modal");
+const settingsBtn = document.getElementById("settingsBtn");
+const closeModal = document.getElementById("closeModal");
+const saveSettings = document.getElementById("saveSettings");
+
+const courseName = document.getElementById("courseName");
+const passThreshold = document.getElementById("passThreshold");
+const classList = document.getElementById("classList");
+
+const critCount = document.getElementById("critCount");
+const critGrid = document.getElementById("critGrid");
+
+function renderCritInputs(K){
+  critGrid.innerHTML = "";
+  for(let i=0;i<K;i++){
+    const nameField = document.createElement("div");
+    nameField.className = "field";
+    nameField.innerHTML = `<label>Kriter ${i+1} Adı</label><input id="c_${i}" />`;
+
+    const wField = document.createElement("div");
+    wField.className = "field";
+    wField.innerHTML = `<label>Ağırlık ${i+1}</label><input id="w_${i}" type="number" min="0" max="100" />`;
+
+    critGrid.appendChild(nameField);
+    critGrid.appendChild(wField);
+  }
+}
+
+function openSettings(){
+  const s = STATE.settings;
+  const K = Math.max(2, Math.min(6, s.criteria.length));
+  courseName.value = s.courseName;
+  passThreshold.value = s.passThreshold;
+  classList.value = getClasses().join("\n");
+
+  critCount.value = String(K);
+  renderCritInputs(K);
+  for(let i=0;i<K;i++){
+    document.getElementById(`c_${i}`).value = s.criteria[i] || `Kriter ${i+1}`;
+    document.getElementById(`w_${i}`).value = Number(s.weights[i] || 0);
+  }
+  modal.classList.add("on");
+}
+
+function applyCriteriaCount(K){
+  const oldK = STATE.settings.criteria.length;
+  if(K === oldK) return;
+
+  const newCrit = STATE.settings.criteria.slice(0, K);
+  const newW = STATE.settings.weights.slice(0, K);
+  while(newCrit.length < K) newCrit.push(`Kriter ${newCrit.length+1}`);
+  while(newW.length < K) newW.push(0);
+  STATE.settings.criteria = newCrit;
+  STATE.settings.weights = newW;
+
+  for(const cls of getClasses()){
+    const cs = STATE.classes[cls];
+    if(!cs) continue;
+    for(let si=0; si<cs.data.length; si++){
+      for(let wi=0; wi<W; wi++){
+        const cell = cs.data[si][wi];
+        const out = (cell||[]).slice(0, K);
+        while(out.length < K) out.push(0);
+        cs.data[si][wi] = out;
+      }
+    }
+  }
+}
+
+settingsBtn.addEventListener("click", openSettings);
+closeModal.addEventListener("click", ()=> modal.classList.remove("on"));
+modal.addEventListener("click", (e)=>{ if(e.target === modal) modal.classList.remove("on"); });
+
+critCount.addEventListener("change", ()=>{
+  const K = Number(critCount.value);
+  renderCritInputs(K);
+  const s = STATE.settings;
+  for(let i=0;i<K;i++){
+    document.getElementById(`c_${i}`).value = s.criteria[i] || `Kriter ${i+1}`;
+    document.getElementById(`w_${i}`).value = Number(s.weights[i] || 0);
+  }
+});
+
+saveSettings.addEventListener("click", ()=>{
+  const K = Number(critCount.value);
+  applyCriteriaCount(K);
+
+  const oldClasses = new Set(getClasses());
+  const newClasses = (classList.value || "")
+    .split("\n")
+    .map(x => x.trim())
+    .filter(x => x.length > 0);
+
+  if(newClasses.length === 0){
+    alert("En az 1 sınıf olmalı.");
+    return;
+  }
+
+  STATE.settings.classes = newClasses;
+
+  // delete removed classes (senin seçimin: 1)
+  for(const c of oldClasses){
+    if(!newClasses.includes(c)){
+      delete STATE.classes[c];
+    }
+  }
+
+  // add new classes
+  const K2 = STATE.settings.criteria.length;
+  for(const c of newClasses){
+    if(!STATE.classes[c]){
+      STATE.classes[c] = emptyClassState(35, K2);
+    } else {
+      const cs = STATE.classes[c];
+      for(let si=0; si<cs.data.length; si++){
+        for(let wi=0; wi<W; wi++){
+          const cell = cs.data[si][wi] || [];
+          const out = cell.slice(0, K2);
+          while(out.length < K2) out.push(0);
+          cs.data[si][wi] = out;
+        }
+      }
+    }
+  }
+
+  if(!newClasses.includes(STATE.currentClass)){
+    STATE.currentClass = newClasses[0];
+  }
+
+  const s = STATE.settings;
+  s.courseName = (courseName.value.trim() || "Ders");
+  s.passThreshold = Number(passThreshold.value || 50);
+  s.criteria = Array.from({length:K}, (_,i)=> (document.getElementById(`c_${i}`).value.trim() || `Kriter ${i+1}`));
+  s.weights  = Array.from({length:K}, (_,i)=> Number(document.getElementById(`w_${i}`).value || 0));
+
+  save();
+  modal.classList.remove("on");
+  syncAllUI();
+});
+
+/* ======= EXPORT / IMPORT / RESET ======= */
+document.getElementById("exportBtn").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(STATE,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${STATE.settings.courseName}_${STATE.currentClass}_yedek.json`.replaceAll(" ","_");
+  a.click();
+  URL.revokeObjectURL(a.href);
+
+  localStorage.setItem("lastBackupTime", Date.now().toString());
+  updateBackupInfo();
+});
+
+document.getElementById("importFile").addEventListener("change", async (e)=>{
+  const file = e.target.files?.[0];
+  if(!file) return;
+  const txt = await file.text();
+  try{
+    const obj = JSON.parse(txt);
+    if(!obj.classes || !obj.settings || !obj.weeks || obj.weeks.length !== W){
+      alert("Yedek bu takvimle uyumlu değil.");
+      return;
+    }
+    STATE = sanitizeImported(obj);
+    save();
+    syncAllUI();
+    alert("Yedek yüklendi.");
+  }catch{
+    alert("Geçersiz JSON.");
+  }
+  e.target.value = "";
+});
+
+function sanitizeImported(obj){
+  try{
+    const tmp = JSON.parse(JSON.stringify(obj));
+    if(!tmp || !tmp.classes || !tmp.settings || !tmp.weeks || tmp.weeks.length !== W) return emptyAllState();
+
+    if(!Array.isArray(tmp.settings.classes) || tmp.settings.classes.length === 0){
+      tmp.settings.classes = defaultSettings().classes.slice();
+    } else {
+      tmp.settings.classes = tmp.settings.classes.map(x=>String(x||"").trim()).filter(x=>x.length>0);
+      if(tmp.settings.classes.length===0) tmp.settings.classes = defaultSettings().classes.slice();
+    }
+
+    const K = Math.max(2, Math.min(6, (tmp.settings.criteria?.length || 4)));
+    tmp.settings.criteria = (tmp.settings.criteria || []).slice(0, K);
+    tmp.settings.weights  = (tmp.settings.weights  || []).slice(0, K);
+    while(tmp.settings.criteria.length < K) tmp.settings.criteria.push("Kriter");
+    while(tmp.settings.weights.length < K)  tmp.settings.weights.push(0);
+
+    const cls = tmp.settings.classes;
+    for(const existing of Object.keys(tmp.classes)){
+      if(!cls.includes(existing)) delete tmp.classes[existing];
+    }
+
+    for(const c of cls){
+      if(!tmp.classes[c]) tmp.classes[c] = emptyClassState(35, K);
+      const cs = tmp.classes[c];
+      cs.studentCount = Math.max(1, Math.min(60, Number(cs.studentCount || cs.data?.length || 35)));
+      if(!Array.isArray(cs.names)) cs.names = Array.from({length:cs.studentCount}, ()=>"");
+      cs.names = Array.from({length:cs.studentCount}, (_,i)=> cs.names[i] || "");
+
+      cs.data = Array.from({length:cs.studentCount}, (_,si)=>{
+        const row = cs.data?.[si];
+        return Array.from({length:W}, (_,wi)=>{
+          const cell = row?.[wi];
+          return Array.from({length:K}, (_,k)=>{
+            const v = cell?.[k];
+            return (v===1||v===2) ? v : 0;
+          });
+        });
+      });
+    }
+
+    if(!cls.includes(tmp.currentClass)) tmp.currentClass = cls[0];
+    return tmp;
+  }catch{
+    return emptyAllState();
+  }
+}
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm(`${STATE.currentClass} sınıfının tüm verileri silinecek. Emin misin?`)) return;
+  const K = STATE.settings.criteria.length;
+  const cs = getClassState();
+  STATE.classes[STATE.currentClass] = emptyClassState(cs.studentCount || 35, K);
+  save();
+  syncAllUI();
+});
+
+/* ======= STUDENT COUNT / NAMES ======= */
+document.getElementById("applyStudentCount").addEventListener("click", ()=>{
+  const K = STATE.settings.criteria.length;
+  const cs = getClassState();
+  let n = Math.max(1, Math.min(60, Number(studentCountInput.value || cs.studentCount || 35)));
+
+  const newData = Array.from({length:n}, (_,si)=>{
+    if(si < cs.data.length) return cs.data[si];
+    return Array.from({length:W}, ()=> Array.from({length:K}, ()=>0));
+  }).map(weeks => weeks.map(cell=>{
+    const out = (cell||[]).slice(0, K);
+    while(out.length < K) out.push(0);
+    return out;
+  }));
+
+  const newNames = Array.from({length:n}, (_,i)=> cs.names[i] || "");
+
+  cs.studentCount = n;
+  cs.data = newData;
+  cs.names = newNames;
+
+  save();
+  syncAllUI();
+});
+
+document.getElementById("applyBulkNames").addEventListener("click", ()=>{
+  const cs = getClassState();
+  const lines = (bulkNames.value||"").split("\n").map(x=>x.trim()).filter(x=>x.length>0);
+  for(let i=0;i<cs.studentCount;i++){
+    cs.names[i] = lines[i] || "";
+  }
+  save();
+  buildStudentSelect();
+  syncBulkTextarea();
+  renderStudentTable();
+  buildSuggestItems(""); closeSuggest();
+  alert("Liste yüklendi.");
+});
+
+document.getElementById("clearNames").addEventListener("click", ()=>{
+  const cs = getClassState();
+  cs.names = Array.from({length:cs.studentCount}, ()=>"");
+  save();
+  buildStudentSelect();
+  syncBulkTextarea();
+  renderStudentTable();
+  buildSuggestItems(""); closeSuggest();
+});
+
+classSelect.addEventListener("change", ()=>{
+  STATE.currentClass = classSelect.value;
+  save();
+  syncAllUI();
+});
+
+studentSelect.addEventListener("change", ()=>{
+  const si = parseInt(studentSelect.value,10)-1;
+  renderWeeks(si);
+  refreshAll(false);
+});
+
+studentName.addEventListener("input", ()=>{
+  const cs = getClassState();
+  const si = parseInt(studentSelect.value,10)-1;
+  cs.names[si] = studentName.value.trim();
+  save();
+  buildStudentSelect();
+  syncBulkTextarea();
+  renderStudentTable();
+});
+
+document.getElementById("printBtn").addEventListener("click", openStudentReport);
+
+search.addEventListener("input", ()=> renderStudentTable());
+
+studentFind.addEventListener("focus", ()=> buildSuggestItems(studentFind.value));
+studentFind.addEventListener("input", ()=> buildSuggestItems(studentFind.value));
+studentFind.addEventListener("blur", ()=> setTimeout(()=> closeSuggest(), 120));
+
+/* ======= REFRESH ======= */
+function refreshAll(fullHeader){
+  if(fullHeader) updateHeader();
+  renderKPIs();
+  renderSelected();
+  renderStudentTable();
+  drawChart();
+}
+
+function syncAllUI(){
+  buildClassSelect();
+  if(!STATE.classes[STATE.currentClass]){
+    const K = STATE.settings.criteria.length;
+    STATE.classes[STATE.currentClass] = emptyClassState(35, K);
+    save();
+  }
+
+  buildStudentSelect();
+
+  const cs = getClassState();
+  studentCountInput.value = cs.studentCount || 35;
+
+  syncBulkTextarea();
+  buildWeekHeader();
+  renderWeeks(parseInt(studentSelect.value,10)-1 || 0);
+  updateHeader();
+  refreshAll(false);
+}
+
+updateBackupInfo();
+syncAllUI();
+window.addEventListener("resize", drawChart);
+</script>
+</body>
+</html>
